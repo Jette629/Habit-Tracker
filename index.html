@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<title>Habit Tracker</title>
+
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Habits" />
+<meta name="theme-color" content="#2e2a24" />
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%232e2a24'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='%23c9d9a8' font-family='Georgia'%3E%E2%9C%93%3C/text%3E%3C/svg%3E" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%232e2a24'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='%23c9d9a8' font-family='Georgia'%3E%E2%9C%93%3C/text%3E%3C/svg%3E" />
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Habit%20Tracker%22%2C%22short_name%22%3A%22Habits%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f2efe7%22%2C%22theme_color%22%3A%22%232e2a24%22%7D" />
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,700&display=swap');
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #f2efe7; font-family: Georgia, serif; color: #2e2a24; }
+  .serif { font-family: 'Fraunces', Georgia, serif; }
+  .mono { font-family: 'Space Mono', monospace; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top)) 16px 60px; }
+  h1 { font-size: 28px; font-weight: 700; margin: 4px 0 0; }
+  .label { font-size: 11px; letter-spacing: .1em; color: #8a8272; text-transform: uppercase; }
+
+  .daynav { display: flex; align-items: center; justify-content: space-between; background: #2e2a24; color: #f2efe7; border-radius: 4px; padding: 14px 16px; margin: 18px 0 12px; box-shadow: 0 2px 0 #c9c2ae, 0 6px 14px rgba(0,0,0,.12); }
+  .daynav button { background: none; border: none; color: #f2efe7; font-size: 22px; padding: 4px 10px; cursor: pointer; }
+  .daynav .daytext { text-align: center; }
+  .daynav .daytext .big { font-size: 22px; font-weight: 700; }
+  .daynav .daytext .small { font-size: 11px; opacity: .7; letter-spacing: .05em; }
+
+  .daystrip { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 14px; scrollbar-width: none; }
+  .daystrip::-webkit-scrollbar { display: none; }
+  .daystrip button { flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; border: 1px solid #ddd6c4; background: #fff; font-family: 'Space Mono', monospace; font-size: 12px; color: #8a8272; cursor: pointer; }
+  .daystrip button.active { background: #2e2a24; border-color: #2e2a24; color: #f2efe7; font-weight: 700; }
+  .daystrip button.hasdata:not(.active) { border-color: #8a9a5b; color: #5b7a5b; }
+
+  .section-title { font-size: 11px; letter-spacing: .1em; color: #8a8272; text-transform: uppercase; margin: 20px 0 10px; }
+  .section-hint { font-size: 11px; color: #a39c8a; margin: -6px 0 10px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { padding: 9px 14px; border-radius: 20px; border: 1px solid #ddd6c4; background: #fff; font-size: 13px; color: #2e2a24; cursor: pointer; transition: background .12s, border-color .12s, color .12s; }
+  .chip.on, .chip.on-green { background: #8a9a5b; border-color: #8a9a5b; color: #fff; font-weight: 600; }
+  .chip.on-red { background: #a55b4b; border-color: #a55b4b; color: #fff; font-weight: 600; }
+  .chip.on-gray { background: #8a8272; border-color: #8a8272; color: #fff; font-weight: 600; }
+
+  /* Binary green/red chips (erreicht / nicht erreicht) */
+  .chip.gr-neutral { background: #fff; border: 1px dashed #ddd6c4; color: #8a8272; }
+  .chip.gr-green { background: #8a9a5b; border-color: #8a9a5b; color: #fff; font-weight: 600; }
+  .chip.gr-red { background: #a55b4b; border-color: #a55b4b; color: #fff; font-weight: 600; }
+
+  .traffic-card { background: #fff; border: 1px solid #ddd6c4; border-radius: 4px; padding: 12px 14px; margin-bottom: 10px; }
+  .traffic-row { display: flex; align-items: center; justify-content: space-between; }
+  .traffic-row .tname { font-size: 14px; }
+  .traffic-dots { display: flex; gap: 8px; }
+  .tdot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #ddd6c4; cursor: pointer; background: #fff; }
+  .tdot.green { background: #8a9a5b; }
+  .tdot.orange { background: #d4a03c; }
+  .tdot.red { background: #a55b4b; }
+  .tdot.dim { opacity: .28; background: #fff !important; }
+  .tdot.selgreen { border-color: #5b7a5b; box-shadow: 0 0 0 2px #c9d9a8; }
+  .tdot.selorange { border-color: #a17a2c; box-shadow: 0 0 0 2px #ecd39a; }
+  .tdot.selred { border-color: #7a3f33; box-shadow: 0 0 0 2px #e0a08a; }
+
+  .overview-wrap { overflow-x: auto; border: 1px solid #ddd6c4; border-radius: 4px; background: #fff; }
+  table.overview { border-collapse: collapse; font-size: 10px; }
+  table.overview th, table.overview td { padding: 3px 4px; text-align: center; white-space: nowrap; }
+  table.overview th.catname { text-align: left; position: sticky; left: 0; background: #fff; font-size: 11px; font-weight: 400; padding-right: 10px; color: #5a5449; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+  table.overview th.daynum { color: #a39c8a; font-family: 'Space Mono', monospace; font-weight: 400; }
+  table.overview td.cell { width: 18px; }
+  .dotmini { width: 10px; height: 10px; border-radius: 50%; margin: 0 auto; background: #eee7d8; }
+  .dotmini.on { background: #8a9a5b; }
+  .dotmini.green { background: #8a9a5b; }
+  .dotmini.orange { background: #d4a03c; }
+  .dotmini.red { background: #a55b4b; }
+  .dotmini.gray { background: #8a8272; }
+
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #2e2a24; color: #c9d9a8; padding: 8px 16px; border-radius: 20px; font-size: 12px; font-family: 'Space Mono', monospace; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="label" id="monthLabel">Habit Tracker</div>
+  <h1 class="serif">Deine Gewohnheiten</h1>
+
+  <div class="daynav">
+    <button id="prevDay">‹</button>
+    <div class="daytext">
+      <div class="big mono" id="dayBig">1.</div>
+      <div class="small" id="dayWeekday">Mittwoch</div>
+    </div>
+    <button id="nextDay">›</button>
+  </div>
+
+  <div class="daystrip" id="dayStrip"></div>
+
+  <div class="section-title">Ziel erreicht?</div>
+  <div class="section-hint">Antippen: grau → grün (erreicht) → rot (nicht erreicht) → grau</div>
+  <div class="chips" id="binaryChips"></div>
+
+  <div class="section-title">Heute passiert</div>
+  <div class="chips" id="toggleChips"></div>
+
+  <div class="section-title">Bewertung des Tages</div>
+  <div id="trafficCards"></div>
+
+  <div class="section-title">Monatsübersicht</div>
+  <div class="overview-wrap">
+    <table class="overview" id="overviewTable"></table>
+  </div>
+</div>
+<div class="toast" id="toast">Gespeichert</div>
+
+<script>
+const MONTHS = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+const WEEKDAYS = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+
+// Kategorien mit Grün/Rot-Bewertung (erreicht / nicht erreicht)
+const BINARY_CATS = [
+  { id: "hrv80", label: "HRV ≥ 80" },
+  { id: "hrv100", label: "HRV ≥ 100" },
+  { id: "ruhepuls60", label: "Ruhepuls ≤ 60" },
+  { id: "schlaf7", label: "≥ 7h geschlafen" },
+  { id: "schlaf8", label: "≥ 8h geschlafen" },
+  { id: "wasser", label: "Genug Wasser getrunken" },
+  { id: "gesunde_ernaehrung", label: "Gesunde Ernährung" },
+];
+
+// Einfache an/aus Kategorien (ist heute passiert oder nicht)
+// color: "green" (positiv, Standard), "red" (negativ), "gray" (neutral)
+const TOGGLE_CATS = [
+  { id: "geweint", label: "Geweint", color: "red" },
+  { id: "sport", label: "Sport", color: "green" },
+  { id: "streit", label: "Streit", color: "red" },
+  { id: "kopfschmerzen", label: "Kopfschmerzen", color: "red" },
+  { id: "bauchschmerzen", label: "Bauchschmerzen", color: "red" },
+  { id: "overthinking", label: "Overthinking", color: "red" },
+  { id: "periode", label: "Periode", color: "green" },
+  { id: "schlecht_getraeumt", label: "Schlecht geträumt", color: "red" },
+  { id: "klamotten", label: "Klamotten bestellt/gekauft", color: "green" },
+  { id: "essen_gehen", label: "Essen gegangen/bestellt", color: "gray" },
+  { id: "haare", label: "Haare gewaschen", color: "gray" },
+  { id: "rasur", label: "Ganzkörperrasur", color: "gray" },
+  { id: "herz", label: "<3", color: "gray" },
+  { id: "ibuprofen", label: "Ibuprofen genommen", color: "gray" },
+];
+
+// Ampel-Kategorien mit drei Farben (grün / orange / rot)
+const TRAFFIC_CATS = [
+  { id: "schlaf_qualitaet", label: "Gut geschlafen" },
+  { id: "gefuehle", label: "Gefühle" },
+];
+
+const now = new Date();
+const year = now.getFullYear();
+const monthIdx = now.getMonth();
+const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+const monthKey = `${year}-${String(monthIdx+1).padStart(2,"0")}`;
+const STORAGE_KEY = `habittracker-${monthKey}`;
+
+let data = {};
+try { data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch(e) { data = {}; }
+
+let selectedDay = now.getDate();
+
+function dayData(d) {
+  const key = String(d);
+  if (!data[key]) data[key] = {};
+  return data[key];
+}
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    showToast();
+  } catch(e) { console.error("Speichern fehlgeschlagen", e); }
+}
+
+function showToast(){
+  const t = document.getElementById("toast");
+  t.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=> t.classList.remove("show"), 800);
+}
+
+function dayHasData(d) {
+  const entry = data[String(d)];
+  if (!entry) return false;
+  return Object.values(entry).some(v => v === true || (typeof v === "string" && v));
+}
+
+const els = {
+  monthLabel: document.getElementById("monthLabel"),
+  dayBig: document.getElementById("dayBig"),
+  dayWeekday: document.getElementById("dayWeekday"),
+  dayStrip: document.getElementById("dayStrip"),
+  binaryChips: document.getElementById("binaryChips"),
+  toggleChips: document.getElementById("toggleChips"),
+  trafficCards: document.getElementById("trafficCards"),
+  overviewTable: document.getElementById("overviewTable"),
+  prevDay: document.getElementById("prevDay"),
+  nextDay: document.getElementById("nextDay"),
+};
+
+els.monthLabel.textContent = `Habit Tracker — ${MONTHS[monthIdx]} ${year}`;
+
+function renderDayNav() {
+  els.dayBig.textContent = selectedDay + ".";
+  const wd = new Date(year, monthIdx, selectedDay).getDay();
+  els.dayWeekday.textContent = WEEKDAYS[wd];
+}
+
+function renderDayStrip() {
+  els.dayStrip.innerHTML = "";
+  for (let d = 1; d <= daysInMonth; d++) {
+    const btn = document.createElement("button");
+    btn.textContent = d;
+    if (d === selectedDay) btn.classList.add("active");
+    if (dayHasData(d)) btn.classList.add("hasdata");
+    btn.onclick = () => { selectedDay = d; renderAll(); };
+    els.dayStrip.appendChild(btn);
+  }
+}
+
+function renderBinaryChips() {
+  els.binaryChips.innerHTML = "";
+  const entry = dayData(selectedDay);
+  BINARY_CATS.forEach(cat => {
+    const val = entry[cat.id] || null; // null | "green" | "red"
+    const chip = document.createElement("button");
+    chip.className = "chip " + (val === "green" ? "gr-green" : val === "red" ? "gr-red" : "gr-neutral");
+    chip.textContent = cat.label;
+    chip.onclick = () => {
+      const cur = entry[cat.id] || null;
+      entry[cat.id] = cur === null ? "green" : cur === "green" ? "red" : null;
+      save();
+      renderAll();
+    };
+    els.binaryChips.appendChild(chip);
+  });
+}
+
+function renderChips() {
+  els.toggleChips.innerHTML = "";
+  const entry = dayData(selectedDay);
+  TOGGLE_CATS.forEach(cat => {
+    const chip = document.createElement("button");
+    chip.className = "chip" + (entry[cat.id] ? " on-" + cat.color : "");
+    chip.textContent = cat.label;
+    chip.onclick = () => {
+      entry[cat.id] = !entry[cat.id];
+      save();
+      renderAll();
+    };
+    els.toggleChips.appendChild(chip);
+  });
+}
+
+function renderTraffic() {
+  els.trafficCards.innerHTML = "";
+  const entry = dayData(selectedDay);
+  TRAFFIC_CATS.forEach(cat => {
+    const card = document.createElement("div");
+    card.className = "traffic-card";
+    const current = entry[cat.id] || null;
+    card.innerHTML = `
+      <div class="traffic-row">
+        <span class="tname">${cat.label}</span>
+        <div class="traffic-dots">
+          <button class="tdot green ${current==='green' ? 'selgreen' : (current ? 'dim' : '')}" data-color="green"></button>
+          <button class="tdot orange ${current==='orange' ? 'selorange' : (current ? 'dim' : '')}" data-color="orange"></button>
+          <button class="tdot red ${current==='red' ? 'selred' : (current ? 'dim' : '')}" data-color="red"></button>
+        </div>
+      </div>
+    `;
+    card.querySelectorAll(".tdot").forEach(btn => {
+      btn.onclick = () => {
+        const color = btn.getAttribute("data-color");
+        entry[cat.id] = (entry[cat.id] === color) ? null : color;
+        save();
+        renderAll();
+      };
+    });
+    els.trafficCards.appendChild(card);
+  });
+}
+
+function renderOverview() {
+  const allCats = [...BINARY_CATS, ...TOGGLE_CATS, ...TRAFFIC_CATS];
+  let html = "<thead><tr><th class=\"catname\"></th>";
+  for (let d = 1; d <= daysInMonth; d++) {
+    html += `<th class="daynum">${d}</th>`;
+  }
+  html += "</tr></thead><tbody>";
+  allCats.forEach(cat => {
+    html += `<tr><th class="catname">${cat.label}</th>`;
+    for (let d = 1; d <= daysInMonth; d++) {
+      const entry = data[String(d)] || {};
+      const val = entry[cat.id];
+      let dotClass = "dotmini";
+      if (val === true) dotClass += " " + (cat.color || "green");
+      else if (val === "green") dotClass += " green";
+      else if (val === "orange") dotClass += " orange";
+      else if (val === "red") dotClass += " red";
+      html += `<td class="cell"><div class="${dotClass}"></div></td>`;
+    }
+    html += "</tr>";
+  });
+  html += "</tbody>";
+  els.overviewTable.innerHTML = html;
+}
+
+function renderAll() {
+  renderDayNav();
+  renderDayStrip();
+  renderBinaryChips();
+  renderChips();
+  renderTraffic();
+  renderOverview();
+}
+
+els.prevDay.onclick = () => { if (selectedDay > 1) { selectedDay--; renderAll(); } };
+els.nextDay.onclick = () => { if (selectedDay < daysInMonth) { selectedDay++; renderAll(); } };
+
+renderAll();
+</script>
+</body>
+</html>
